@@ -1,5 +1,6 @@
 import type { Area } from '@/lib/structure/managerOutlines';
 import type { Kust, Manager, StructureModel } from '@/lib/structure/types';
+import type { LatLon } from '@/lib/utils/geo';
 import type { RoadRoute } from '@/services/osrm/types';
 import type { MapView } from '../../hooks/usePersistedMapView';
 import type { RulerState } from '../../hooks/useRuler';
@@ -19,6 +20,8 @@ import {
 import { OFFICE } from '@/lib/structure/constants';
 import { haversineKm } from '@/lib/utils/geo';
 import { formatInt, formatKm } from '../../utils/format';
+import FitBounds from '../FitBounds';
+import KustLabelsLayer from '../KustLabelsLayer';
 import RulerLayer from '../RulerLayer';
 import SettlementsLayer from '../SettlementsLayer';
 import s from './style.module.css';
@@ -40,6 +43,11 @@ interface StructureMapProps {
     previousManagerByKust?: ReadonlyMap<number, string>;
     ruler: RulerState;
     initialView: MapView;
+    /**
+     * Якщо задано — карта при відкритті наближається до цих точок, а її положення не зберігається
+     * (щоб не змінювати збережений вигляд інших вкладок).
+     */
+    fitToPoints?: readonly LatLon[];
     onViewChange: (_view: MapView) => void;
 }
 
@@ -67,15 +75,6 @@ const officeIcon = L.divIcon({
     iconAnchor: [15, 15],
 });
 
-const kustLabelIcon = (kust: Kust) => {
-    return L.divIcon({
-        className: s.kustLabel,
-        html: `<span>${kust.number} · ${kust.name}</span>`,
-        iconSize: undefined,
-        iconAnchor: [-11, 9],
-    });
-};
-
 const ViewSync: React.FC<{ onViewChange: (_view: MapView) => void }> = ({ onViewChange }) => {
     const map = useMapEvents({
         moveend() {
@@ -96,6 +95,7 @@ const StructureMap: React.FC<StructureMapProps> = ({
     previousManagerByKust,
     ruler,
     initialView,
+    fitToPoints,
     onViewChange,
 }) => {
     const managersById = new Map(
@@ -124,7 +124,7 @@ const StructureMap: React.FC<StructureMapProps> = ({
                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
-            <ViewSync onViewChange={onViewChange} />
+            {fitToPoints ? <FitBounds points={fitToPoints} /> : <ViewSync onViewChange={onViewChange} />}
 
             <Pane name={PANES.kustAreas.name} style={{ zIndex: PANES.kustAreas.zIndex }} />
             <Pane name={PANES.kustOutlines.name} style={{ zIndex: PANES.kustOutlines.zIndex }} />
@@ -293,17 +293,7 @@ const StructureMap: React.FC<StructureMapProps> = ({
                 );
             })}
 
-            {model.kusts.map((kust) => {
-                return (
-                    <Marker
-                        key={`label-${kust.number}`}
-                        position={[kust.centroid.lat, kust.centroid.lon]}
-                        icon={kustLabelIcon(kust)}
-                        interactive={false}
-                        opacity={isDimmed(kust) ? 0.35 : 1}
-                    />
-                );
-            })}
+            <KustLabelsLayer kusts={model.kusts} className={s.kustLabel} isDimmed={isDimmed} />
 
             <Marker
                 position={[OFFICE.lat, OFFICE.lon]}

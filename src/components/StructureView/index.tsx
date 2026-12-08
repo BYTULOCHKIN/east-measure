@@ -5,6 +5,7 @@ import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
 import { OFFICE } from '@/lib/structure/constants';
 import {
+    CHANGES_FIT_POINTS,
     CHANGES_MODEL,
     MANAGER_OUTLINES,
     MOVED_KUST_NUMBERS,
@@ -95,6 +96,7 @@ const StructureView: React.FC<StructureViewProps> = ({ variant }) => {
                     previousManagerByKust={isChanges ? PREVIOUS_MANAGER_BY_KUST : undefined}
                     ruler={ruler}
                     initialView={initialView}
+                    fitToPoints={isChanges ? CHANGES_FIT_POINTS : undefined}
                     onViewChange={saveView}
                 />
                 <div className={s.rulerControl}>

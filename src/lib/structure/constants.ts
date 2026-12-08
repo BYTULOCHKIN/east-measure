@@ -18,4 +18,4 @@ export const MANAGER_COLORS: Record<string, string> = {
 export const FALLBACK_COLORS = ['#9333ea', '#db2777', '#0891b2', '#ca8a04', '#4b5563'];
 
 /** Відступ контуру куща від крайніх населених пунктів, км. */
-export const KUST_OUTLINE_PADDING_KM = 2.5;
+export const KUST_OUTLINE_PADDING_KM = 0.8;

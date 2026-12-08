@@ -1,7 +1,11 @@
-import type { Kust, RawStructure, Settlement } from './types';
+import type { CoordinateOverride } from './coordinateOverrides';
+import type { Kust, RawStructure, Settlement, StructureModel } from './types';
+import coordinateOverridesJson from '@/data/coordinateOverrides.json';
 import newStructureJson from '@/data/newStructure.json';
 import oldStructureJson from '@/data/oldStructure.json';
 import settlementsJson from '@/data/settlements.json';
+import { OFFICE } from './constants';
+import { applyCoordinateOverrides } from './coordinateOverrides';
 import { mergeOutlinesByManager } from './managerOutlines';
 import { buildStructureModel } from './structureModel';
 import { buildChangesModel, findMovedKusts } from './structureStats';
@@ -11,11 +15,18 @@ export type StructureVariant = 'old' | 'new';
 /** Вкладка застосунку: одна зі структур або «зміни» між ними. */
 export type ViewVariant = StructureVariant | 'changes';
 
-const settlements = settlementsJson as Settlement[];
+const { settlements, notes: overrideNotes } = applyCoordinateOverrides(
+    settlementsJson as Settlement[],
+    coordinateOverridesJson as CoordinateOverride[]
+);
+
+const withOverrideNotes = (model: StructureModel): StructureModel => {
+    return { ...model, warnings: [...model.warnings, ...overrideNotes] };
+};
 
 export const STRUCTURES = {
-    old: buildStructureModel(oldStructureJson as RawStructure, settlements),
-    new: buildStructureModel(newStructureJson as RawStructure, settlements),
+    old: withOverrideNotes(buildStructureModel(oldStructureJson as RawStructure, settlements)),
+    new: withOverrideNotes(buildStructureModel(newStructureJson as RawStructure, settlements)),
 };
 
 export const MOVED_KUSTS = findMovedKusts(STRUCTURES.old, STRUCTURES.new);
@@ -39,6 +50,14 @@ const changes = buildChangesModel(STRUCTURES.old, STRUCTURES.new);
 
 /** Лише кущі, що змінюють відповідального (з новим відповідальним). */
 export const CHANGES_MODEL = changes.model;
+
+/** Точки, які мають поміститися в кадр на вкладці «Зміни»: населені пункти переміщених кущів і офіс. */
+export const CHANGES_FIT_POINTS = [
+    OFFICE,
+    ...CHANGES_MODEL.kusts.flatMap((kust) => {
+        return [kust.centroid, ...kust.settlements];
+    }),
+];
 
 /** Відповідальний кожного куща в старій структурі (ключ — номер куща). */
 export const PREVIOUS_MANAGER_BY_KUST = changes.previousManagerByKust;
