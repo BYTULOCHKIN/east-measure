@@ -1,3 +1,4 @@
+import type { Area } from '@/lib/structure/managerOutlines';
 import type { Kust, Manager, StructureModel } from '@/lib/structure/types';
 import type { RoadRoute } from '@/services/osrm/types';
 import type { MapView } from '../../hooks/usePersistedMapView';
@@ -19,31 +20,49 @@ import { OFFICE } from '@/lib/structure/constants';
 import { haversineKm } from '@/lib/utils/geo';
 import { formatInt, formatKm } from '../../utils/format';
 import RulerLayer from '../RulerLayer';
+import SettlementsLayer from '../SettlementsLayer';
 import s from './style.module.css';
 
 import 'leaflet/dist/leaflet.css';
 
 interface StructureMapProps {
     model: StructureModel;
+    /** Об'єднані контури кущів кожного відповідального (ключ — id керівника). */
+    managerOutlines: ReadonlyMap<string, Area>;
     routes: ReadonlyMap<number, RoadRoute>;
     lineMode: LineMode;
     selectedManagerId: string | null;
     movedKustNumbers: ReadonlySet<number>;
+    /**
+     * Попередній відповідальний кущів (вкладка «Зміни»): межа куща малюється пунктиром його кольору,
+     * а в підказці показується «Було → Стало».
+     */
+    previousManagerByKust?: ReadonlyMap<number, string>;
     ruler: RulerState;
     initialView: MapView;
     onViewChange: (_view: MapView) => void;
 }
 
-/** Порядок шарів (overlayPane Leaflet = 400): контури < лінії < населені пункти < маркери кущів. */
+/**
+ * Порядок шарів (overlayPane Leaflet = 400):
+ * зони відповідальних < пунктирні контури кущів < лінії < населені пункти < маркери кущів.
+ */
 const PANES = {
     kustAreas: { name: 'kustAreas', zIndex: 350 },
+    kustOutlines: { name: 'kustOutlines', zIndex: 360 },
     officeLines: { name: 'officeLines', zIndex: 370 },
     settlements: { name: 'settlements', zIndex: 390 },
 } as const;
 
+/** П'ятикутна зірка в квадраті 24×24 з центром у (12, 12). */
+const STAR_SVG =
+    '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">' +
+    '<path fill="currentColor" d="M12 2.5l2.82 5.95 6.53.78-4.82 4.48 1.27 6.45L12 16.98l-5.8 3.18 1.27-6.45-4.82-4.48 6.53-.78z"/>' +
+    '</svg>';
+
 const officeIcon = L.divIcon({
     className: s.officeIcon,
-    html: '<span>★</span>',
+    html: STAR_SVG,
     iconSize: [30, 30],
     iconAnchor: [15, 15],
 });
@@ -69,10 +88,12 @@ const ViewSync: React.FC<{ onViewChange: (_view: MapView) => void }> = ({ onView
 
 const StructureMap: React.FC<StructureMapProps> = ({
     model,
+    managerOutlines,
     routes,
     lineMode,
     selectedManagerId,
     movedKustNumbers,
+    previousManagerByKust,
     ruler,
     initialView,
     onViewChange,
@@ -85,6 +106,10 @@ const StructureMap: React.FC<StructureMapProps> = ({
 
     const isDimmed = (kust: Kust) => {
         return selectedManagerId !== null && kust.managerId !== selectedManagerId;
+    };
+
+    const previousManagerOf = (kust: Kust) => {
+        return previousManagerByKust?.get(kust.number);
     };
 
     const snapToPoint = (lat: number, lon: number) => {
@@ -102,21 +127,23 @@ const StructureMap: React.FC<StructureMapProps> = ({
             <ViewSync onViewChange={onViewChange} />
 
             <Pane name={PANES.kustAreas.name} style={{ zIndex: PANES.kustAreas.zIndex }} />
+            <Pane name={PANES.kustOutlines.name} style={{ zIndex: PANES.kustOutlines.zIndex }} />
             <Pane name={PANES.officeLines.name} style={{ zIndex: PANES.officeLines.zIndex }} />
             <Pane name={PANES.settlements.name} style={{ zIndex: PANES.settlements.zIndex }} />
 
-            {model.kusts.map((kust) => {
-                if (kust.outline.length < 3) {
-                    return null;
-                }
-                const color = managersById.get(kust.managerId)?.color;
-                const dimmed = isDimmed(kust);
+            {[...managerOutlines].map(([managerId, area]) => {
+                const color = managersById.get(managerId)?.color;
+                const dimmed = selectedManagerId !== null && managerId !== selectedManagerId;
                 return (
                     <Polygon
-                        key={`area-${kust.number}`}
+                        key={`zone-${managerId}`}
                         pane={PANES.kustAreas.name}
-                        positions={kust.outline.map((point): [number, number] => {
-                            return [point.lat, point.lon];
+                        positions={area.map((polygon) => {
+                            return polygon.map((ring) => {
+                                return ring.map((point): [number, number] => {
+                                    return [point.lat, point.lon];
+                                });
+                            });
                         })}
                         interactive={false}
                         pathOptions={{
@@ -125,6 +152,31 @@ const StructureMap: React.FC<StructureMapProps> = ({
                             opacity: dimmed ? 0.12 : 0.9,
                             fillColor: color,
                             fillOpacity: dimmed ? 0.03 : 0.2,
+                            lineJoin: 'round',
+                        }}
+                    />
+                );
+            })}
+
+            {model.kusts.map((kust) => {
+                if (kust.outline.length < 3) {
+                    return null;
+                }
+                // Межі окремих кущів усередині зони — пунктиром; зовнішня межа зони лишається суцільною
+                return (
+                    <Polygon
+                        key={`kust-outline-${kust.number}-${kust.managerId}-${previousManagerOf(kust) ?? ''}`}
+                        pane={PANES.kustOutlines.name}
+                        positions={kust.outline.map((point): [number, number] => {
+                            return [point.lat, point.lon];
+                        })}
+                        interactive={false}
+                        pathOptions={{
+                            color: managersById.get(previousManagerOf(kust) ?? kust.managerId)?.color,
+                            weight: previousManagerOf(kust) ? 3.5 : 1.5,
+                            opacity: isDimmed(kust) ? 0.1 : 0.85,
+                            dashArray: '6 5',
+                            fill: false,
                             lineJoin: 'round',
                         }}
                     />
@@ -156,28 +208,14 @@ const StructureMap: React.FC<StructureMapProps> = ({
                     );
                 })}
 
-            {model.kusts.flatMap((kust) => {
-                const color = managersById.get(kust.managerId)?.color;
-                const dimmed = isDimmed(kust);
-                return kust.settlements.map((settlement) => {
-                    return (
-                        <CircleMarker
-                            key={`settlement-${settlement.cityId}`}
-                            center={[settlement.lat, settlement.lon]}
-                            pane={PANES.settlements.name}
-                            radius={3.5}
-                            interactive={false}
-                            pathOptions={{
-                                color: '#ffffff',
-                                weight: 1,
-                                opacity: dimmed ? 0.2 : 0.9,
-                                fillColor: color,
-                                fillOpacity: dimmed ? 0.15 : 0.95,
-                            }}
-                        />
-                    );
-                });
-            })}
+            <SettlementsLayer
+                kusts={model.kusts}
+                pane={PANES.settlements.name}
+                colorOf={(kust) => {
+                    return managersById.get(kust.managerId)?.color;
+                }}
+                isDimmed={isDimmed}
+            />
 
             {model.kusts.map((kust) => {
                 if (!movedKustNumbers.has(kust.number)) {
@@ -243,6 +281,12 @@ const StructureMap: React.FC<StructureMapProps> = ({
                                     {formatKm(straightKm)} по прямій
                                 </span>
                                 {movedKustNumbers.has(kust.number) && <em>Змінює відповідального в новій структурі</em>}
+                                {previousManagerOf(kust) && (
+                                    <em>
+                                        Було: {managersById.get(previousManagerOf(kust)!)?.name} → Стало:{' '}
+                                        {manager?.name}
+                                    </em>
+                                )}
                             </div>
                         </Tooltip>
                     </CircleMarker>

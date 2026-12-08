@@ -11,8 +11,10 @@
     max-width: none;
 }
 
-.officeIcon {
+/* Подвійний клас перебиває `.leaflet-marker-icon { display: block }` з leaflet.css */
+.officeIcon.officeIcon {
     display: flex;
+    box-sizing: border-box;
     align-items: center;
     justify-content: center;
     border: 3px solid #ffffff;
@@ -20,8 +22,11 @@
     background-color: #111827;
     box-shadow: 0 2px 6px rgb(0 0 0 / 0.4);
     color: #facc15;
-    font-size: 16px;
-    line-height: 1;
+}
+
+.officeIcon svg {
+    display: block;
+    flex-shrink: 0;
 }
 
 .kustLabel {

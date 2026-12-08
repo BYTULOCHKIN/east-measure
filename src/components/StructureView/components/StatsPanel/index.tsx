@@ -6,6 +6,7 @@ import type { FormattedDelta } from '../../utils/format';
 import clsx from 'clsx';
 import { diffGroupStats } from '@/lib/structure/structureStats';
 import { formatDelta, formatInt, formatKm } from '../../utils/format';
+import LineModeSwitch from '../LineModeSwitch';
 import s from './style.module.css';
 
 interface StatsPanelProps {
@@ -23,13 +24,7 @@ interface StatsPanelProps {
     onSelectManager: (_managerId: string | null) => void;
 }
 
-const LINE_MODES: { value: LineMode; label: string }[] = [
-    { value: 'road', label: 'Дорогами' },
-    { value: 'straight', label: 'По прямій' },
-    { value: 'hidden', label: 'Сховати' },
-];
-
-const Delta: React.FC<{ delta: FormattedDelta | null }> = ({ delta }) => {
+export const Delta: React.FC<{ delta: FormattedDelta | null }> = ({ delta }) => {
     if (!delta) {
         return null;
     }
@@ -67,7 +62,7 @@ const StatsCells: React.FC<{ stats: GroupStats; baseline: GroupStats | null }> =
     );
 };
 
-const ManagerTag: React.FC<{ manager: Manager | undefined }> = ({ manager }) => {
+export const ManagerTag: React.FC<{ manager: Manager | undefined }> = ({ manager }) => {
     if (!manager) {
         return <span className={s.muted}>—</span>;
     }
@@ -176,24 +171,7 @@ const StatsPanel: React.FC<StatsPanelProps> = ({
 
             <section className={s.section}>
                 <h2 className={s.heading}>Лінії від офісу</h2>
-                <div className={s.segmented} role="radiogroup" aria-label="Лінії від офісу">
-                    {LINE_MODES.map((mode) => {
-                        return (
-                            <button
-                                key={mode.value}
-                                type="button"
-                                role="radio"
-                                aria-checked={lineMode === mode.value}
-                                className={clsx(s.segment, lineMode === mode.value && s.segmentActive)}
-                                onClick={() => {
-                                    onLineModeChange(mode.value);
-                                }}
-                            >
-                                {mode.label}
-                            </button>
-                        );
-                    })}
-                </div>
+                <LineModeSwitch value={lineMode} onChange={onLineModeChange} />
             </section>
 
             <section className={s.section}>

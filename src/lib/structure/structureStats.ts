@@ -134,3 +134,28 @@ export const findMovedKusts = (previous: StructureModel, next: StructureModel): 
         ];
     });
 };
+
+/**
+ * Модель «змін»: лише кущі, у яких змінився відповідальний (з новим відповідальним), відповідальні обох
+ * структур і попередній відповідальний кожного такого куща.
+ */
+export const buildChangesModel = (previous: StructureModel, next: StructureModel) => {
+    const previousManagerByKust = new Map(
+        previous.kusts.map((kust): [number, string] => {
+            return [kust.number, kust.managerId];
+        })
+    );
+    const managers = [
+        ...new Map(
+            [...previous.managers, ...next.managers].map((manager) => {
+                return [manager.id, manager];
+            })
+        ).values(),
+    ];
+    const kusts = next.kusts.filter((kust) => {
+        const before = previousManagerByKust.get(kust.number);
+        return before !== undefined && before !== kust.managerId;
+    });
+    const model: StructureModel = { managers, kusts, warnings: [] };
+    return { model, previousManagerByKust };
+};

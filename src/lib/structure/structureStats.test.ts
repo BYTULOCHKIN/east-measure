@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { haversineKm } from '@/lib/utils/geo';
 import { OFFICE } from './constants';
 import { STRUCTURES } from './data';
-import { computeGroupStats, computeStructureStats, diffGroupStats, findMovedKusts } from './structureStats';
+import {
+    buildChangesModel,
+    computeGroupStats,
+    computeStructureStats,
+    diffGroupStats,
+    findMovedKusts,
+} from './structureStats';
 
 const ORIGIN = { lat: 0, lon: 0 };
 
@@ -139,5 +145,35 @@ describe('findMovedKusts', () => {
         const stats = computeStructureStats(STRUCTURES.new, OFFICE, new Map());
         expect(stats.total.kustCount).toBe(28);
         expect(stats.total.avgStraightKm).toBeGreaterThan(0);
+    });
+});
+
+describe('buildChangesModel', () => {
+    it('лишає тільки кущі зі зміною відповідального і пам’ятає попереднього', () => {
+        const previous = model([kust(1, 'A', 1), kust(2, 'A', 1), kust(3, 'B', 1)]);
+        const next = model([kust(1, 'A', 1), kust(2, 'B', 1), kust(3, 'B', 1), kust(4, 'B', 1)]);
+        const changes = buildChangesModel(previous, next);
+        expect(
+            changes.model.kusts.map((item) => {
+                return [item.number, item.managerId];
+            })
+        ).toEqual([[2, 'B']]);
+        expect(changes.previousManagerByKust.get(2)).toBe('A');
+        expect(
+            changes.model.managers.map((manager) => {
+                return manager.id;
+            })
+        ).toEqual(['A', 'B']);
+    });
+
+    it('на реальних даних містить Кобеляки, Багачку і Шишаки', () => {
+        const { model: changes } = buildChangesModel(STRUCTURES.old, STRUCTURES.new);
+        expect(
+            changes.kusts
+                .map((item) => {
+                    return item.name;
+                })
+                .sort()
+        ).toEqual(['Багачка', 'Кобеляки', 'Шишаки']);
     });
 });

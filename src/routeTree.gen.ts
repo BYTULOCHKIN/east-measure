@@ -15,6 +15,7 @@ import { Route as IndexRouteImport } from './routes/index'
 
 const OldLazyRouteImport = createFileRoute('/old')()
 const NewLazyRouteImport = createFileRoute('/new')()
+const ChangesLazyRouteImport = createFileRoute('/changes')()
 
 const OldLazyRoute = OldLazyRouteImport.update({
   id: '/old',
@@ -26,6 +27,11 @@ const NewLazyRoute = NewLazyRouteImport.update({
   path: '/new',
   getParentRoute: () => rootRouteImport,
 } as any).lazy(() => import('./routes/new.lazy').then((d) => d.Route))
+const ChangesLazyRoute = ChangesLazyRouteImport.update({
+  id: '/changes',
+  path: '/changes',
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() => import('./routes/changes.lazy').then((d) => d.Route))
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -34,30 +40,34 @@ const IndexRoute = IndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/changes': typeof ChangesLazyRoute
   '/new': typeof NewLazyRoute
   '/old': typeof OldLazyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/changes': typeof ChangesLazyRoute
   '/new': typeof NewLazyRoute
   '/old': typeof OldLazyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/changes': typeof ChangesLazyRoute
   '/new': typeof NewLazyRoute
   '/old': typeof OldLazyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/new' | '/old'
+  fullPaths: '/' | '/changes' | '/new' | '/old'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/new' | '/old'
-  id: '__root__' | '/' | '/new' | '/old'
+  to: '/' | '/changes' | '/new' | '/old'
+  id: '__root__' | '/' | '/changes' | '/new' | '/old'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ChangesLazyRoute: typeof ChangesLazyRoute
   NewLazyRoute: typeof NewLazyRoute
   OldLazyRoute: typeof OldLazyRoute
 }
@@ -78,6 +88,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NewLazyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/changes': {
+      id: '/changes'
+      path: '/changes'
+      fullPath: '/changes'
+      preLoaderRoute: typeof ChangesLazyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -90,6 +107,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ChangesLazyRoute: ChangesLazyRoute,
   NewLazyRoute: NewLazyRoute,
   OldLazyRoute: OldLazyRoute,
 }
