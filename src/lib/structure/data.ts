@@ -1,11 +1,14 @@
 import type { CoordinateOverride } from './coordinateOverrides';
+import type { ExcludedSettlement } from './excludedSettlements';
 import type { Kust, RawStructure, Settlement, StructureModel } from './types';
 import coordinateOverridesJson from '@/data/coordinateOverrides.json';
+import excludedSettlementsJson from '@/data/excludedSettlements.json';
 import newStructureJson from '@/data/newStructure.json';
 import oldStructureJson from '@/data/oldStructure.json';
 import settlementsJson from '@/data/settlements.json';
 import { OFFICE } from './constants';
 import { applyCoordinateOverrides } from './coordinateOverrides';
+import { excludeSettlements } from './excludedSettlements';
 import { mergeOutlinesByManager } from './managerOutlines';
 import { buildStructureModel } from './structureModel';
 import { buildChangesModel, findMovedKusts } from './structureStats';
@@ -15,13 +18,18 @@ export type StructureVariant = 'old' | 'new';
 /** Вкладка застосунку: одна зі структур або «зміни» між ними. */
 export type ViewVariant = StructureVariant | 'changes';
 
-const { settlements, notes: overrideNotes } = applyCoordinateOverrides(
+const { settlements: includedSettlements, notes: exclusionNotes } = excludeSettlements(
     settlementsJson as Settlement[],
+    excludedSettlementsJson as ExcludedSettlement[]
+);
+
+const { settlements, notes: overrideNotes } = applyCoordinateOverrides(
+    includedSettlements,
     coordinateOverridesJson as CoordinateOverride[]
 );
 
 const withOverrideNotes = (model: StructureModel): StructureModel => {
-    return { ...model, warnings: [...model.warnings, ...overrideNotes] };
+    return { ...model, warnings: [...model.warnings, ...exclusionNotes, ...overrideNotes] };
 };
 
 export const STRUCTURES = {
