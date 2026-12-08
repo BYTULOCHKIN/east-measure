@@ -1,3 +1,24 @@
+# Східне управління · порівняння структур
+
+Карта кущів Східного управління з двома вкладками — **Стара структура** (`/old`) і **Нова структура** (`/new`): кущі пофарбовані за керівниками підрозділів, лінії від офісу (Полтава, вул. Котляревського, 1/27), середня/максимальна відстань до кущів дорогами (OSRM) і по прямій, різниця між структурами, переміщені кущі та лінійка.
+
+```bash
+npm install
+npm run dev        # http://localhost:9777
+npm test           # unit-тести (Vitest)
+```
+
+Дані статичні й лежать у `src/data/`. Оновити їх (нові xlsx та/або свіжий знімок API):
+
+```bash
+# у .env.local: STRUCTURE_API_URL='<повний URL API structure з proxy_access_key>'
+npm run data:prepare -- --old <стара.xlsx> --new <нова.xlsx>
+```
+
+PRD: `plans/east-structure-measure.prd.md`.
+
+---
+
 # React-TS Project template
 
 > by rkr (Ruslan Krasiuk)

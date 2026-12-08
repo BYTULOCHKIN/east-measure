@@ -21,7 +21,10 @@
         "lint:prettier": "prettier --check \"**/*.{js,ts,tsx,json,html,css,cjs,mjs}\"",
         "lint": "run-s lint:*",
         "fix:prettier": "prettier --write \"**/*.{js,ts,tsx,json,html,css,cjs,mjs}\"",
-        "prepare": "husky"
+        "prepare": "husky",
+        "data:prepare": "node --env-file-if-exists=.env.local scripts/prepare-data.ts",
+        "test": "vitest run",
+        "test:watch": "vitest"
     },
     "dependencies": {
         "@base-ui/react": "^1.2.0",
@@ -35,10 +38,12 @@
         "@tanstack/react-router": "^1.147.3",
         "clsx": "^2.1.1",
         "ky": "^1.14.2",
+        "leaflet": "^1.9.4",
         "motion": "^12.38.0",
         "postcss-custom-media": "^12.0.1",
         "react": "^19.2.3",
         "react-dom": "^19.2.3",
+        "react-leaflet": "^5.0.0",
         "sonner": "^2.0.7",
         "zod": "4.3.5"
     },
@@ -56,6 +61,7 @@
         "@tanstack/react-router-devtools": "^1.149.0",
         "@tanstack/router-devtools": "^1.149.0",
         "@tanstack/router-plugin": "^1.149.0",
+        "@types/leaflet": "^1.9.23",
         "@types/node": "^25.0.6",
         "@types/react": "^19.2.8",
         "@types/react-dom": "^19.2.3",
@@ -67,6 +73,7 @@
         "eslint-plugin-prettier": "^5.5.4",
         "eslint-plugin-react": "^7.37.5",
         "eslint-plugin-react-hooks": "^7.0.1",
+        "exceljs": "^4.4.0",
         "globals": "^17.0.0",
         "husky": "^9.1.7",
         "npm-run-all": "^4.1.5",
@@ -79,6 +86,7 @@
         "typescript-eslint": "^8.52.0",
         "vite": "^7.3.1",
         "vite-plugin-eslint2": "^5.0.4",
-        "vite-plugin-html": "^3.2.2"
+        "vite-plugin-html": "^3.2.2",
+        "vitest": "^5.1.2"
     }
 }

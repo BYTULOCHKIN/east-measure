@@ -1,0 +1,37 @@
+.measuring,
+.measuring :global(.leaflet-interactive) {
+    cursor: crosshair !important;
+}
+
+.segmentLabel,
+.totalLabel {
+    width: auto !important;
+    height: auto !important;
+    background: none;
+    border: none;
+}
+
+.segmentLabel span,
+.totalLabel span {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: "Poppins", sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    transform: translate(-50%, -50%);
+}
+
+.segmentLabel span {
+    background-color: rgb(255 255 255 / 0.9);
+    color: #111827;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+}
+
+.totalLabel span {
+    background-color: #111827;
+    color: #ffffff;
+    font-size: 12px;
+    transform: none;
+}

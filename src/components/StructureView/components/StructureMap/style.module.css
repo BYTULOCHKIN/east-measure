@@ -1,0 +1,63 @@
+.map {
+    width: 100%;
+    height: 100%;
+    background-color: #e5e7eb;
+    font-family: "Poppins", sans-serif;
+}
+
+/* Глобальний reset обмежує canvas/svg — це ламає шари Leaflet */
+.map canvas,
+.map svg {
+    max-width: none;
+}
+
+.officeIcon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 3px solid #ffffff;
+    border-radius: 50%;
+    background-color: #111827;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.4);
+    color: #facc15;
+    font-size: 16px;
+    line-height: 1;
+}
+
+.kustLabel {
+    width: auto !important;
+    height: auto !important;
+    background: none;
+    border: none;
+    pointer-events: none;
+}
+
+.kustLabel span {
+    display: inline-block;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background-color: rgb(255 255 255 / 0.85);
+    color: #111827;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.tooltip {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-family: "Poppins", sans-serif;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.tooltip strong {
+    font-size: 13px;
+}
+
+.tooltip em {
+    color: #b45309;
+    font-style: normal;
+    font-weight: 600;
+}
